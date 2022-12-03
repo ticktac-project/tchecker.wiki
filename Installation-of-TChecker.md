@@ -1,4 +1,6 @@
-Binary distributions can be found from the [Releases page](https://github.com/ticktac-project/tchecker/releases). The instructions below are for installation from the sources. Please, notice that these instructions have only been tested on Linux (Ubuntu and Debian) and Mac OS X. The installation instructions below may not work for other operating systems. Please contact us in case of problem.
+Binary distributions can be found from the [Releases page](https://github.com/ticktac-project/tchecker/releases). The project [TChecker-build-releases](https://github.com/ticktac-project/tchecker-build-releases) provides scripts to build TChecker for Linux/amd64 and Darwin/arm64, as well as a Docker image.
+
+The instructions below are for installation from the sources. Please, notice that these instructions have only been tested on Linux Ubuntu and Mac OS X. The installation instructions below may not work for other operating systems. Please contact us in case of problem.
 
 # Requirements
 
@@ -11,9 +13,9 @@ should work. Apple LLVM >= 10.0.0 works)
 * bison (>= 3.0.4)
 * The Boost library (>= 1.65.0 -- probably works with earlier versions)
 * Doxygen (>= 1.8.15 -- probably works with earlier versions)
-* Catch2 (>= 2.7.0 -- ONLY WORKS WITH v2)
+* Catch2 (>= 3.0.0 -- earlier releases of TChecker only works with v2)
 
-Catch2 can be obtained from [Catch2 github repository](https://github.com/catchorg/Catch2). Please, refer to Catch2 tutorial for [installation instructions](https://github.com/catchorg/Catch2/blob/master/docs/cmake-integration.md#installing-catch2-from-git-repository). Please, notice that TChecker only works with Catch2 v2. It will not compile against Catch2 v3.
+Catch2 can be obtained from [Catch2 github repository](https://github.com/catchorg/Catch2). Please, refer to Catch2 tutorial for [installation instructions](https://github.com/catchorg/Catch2/blob/master/docs/cmake-integration.md#installing-catch2-from-git-repository). Please, notice that TChecker works with Catch2 v3 from release v0.5. Earlier version of TChecker only works with Catch2 v2.
 
 # Building and installing TChecker
 
@@ -81,4 +83,4 @@ make doc
 make install
 ```
 
-Option `-j` launches parallel compilation jobs. The installation procedure creates four directories: `bin`, `lib`, `include` and `share/doc/tchecker/html` in the installation directory. The TChecker tools can be found in directory `bin` (see [Using TChecker](https://github.com/ticktac-project/tchecker/wiki/Using-TChecker)). The development tools are provided in the other directories: the headers in `include`, the library in `lib`, and the Doxygen documentation in `share/doc/tchecker/html`.
+The installation procedure creates four directories: `bin`, `lib`, `include` and `share/doc/tchecker/html` in the installation directory. The TChecker tools can be found in directory `bin` (see [Using TChecker](https://github.com/ticktac-project/tchecker/wiki/Using-TChecker)). The development tools are provided in the other directories: the headers in `include`, the library in `lib`, and the Doxygen documentation in `share/doc/tchecker/html`.
