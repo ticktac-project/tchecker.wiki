@@ -4,13 +4,69 @@ For previous versions of TChecker, please refer to the [corresponding documentat
 TChecker is a verification tool for timed automata and a plateform for testing
 new algorithms. It implements several verification algorithms. This document
 describes how to invoke these algorithms using the command line tools.
-Currently, TChecker consists of two tools: `tck-reach` and `tck-syntax`. Running
-the tools with command-line option `-h` lists all available command-line
-options.
+Currently, TChecker consists of four tools: `tck-syntax`, `tck-simulate`,
+`tck-reach` and `tck-liveness`. Running the tools with command-line option `-h`
+lists all available command-line options.
 
-1. [The tool `tck-reach`](#the-tool-tck-reach)
-1. [The tool `tck-simulate`](#the-tool-tck-simulate)
+1. [The workflow](#the-workflow)
 1. [The tool `tck-syntax`](#the-tool-tck-syntax)
+1. [The tool `tck-simulate`](#the-tool-tck-simulate)
+1. [The tool `tck-reach`](#the-tool-tck-reach)
+1. [The tool `tck-liveness`](#the-tool-tck-liveness)
+
+# The workflow
+
+Verification algorithms take as input models written in the TChecker file format.
+This file format has 
+
+# The tool `tck-syntax`
+
+The tool `tck-syntax` implements several analysis on TChecker files: syntax
+check, model transformation, etc. Launching the tool with option `-h` yields the
+list of features:
+
+```
+Usage: ./src/tck-syntax [options] [file]
+   -c          syntax check (timed automaton)
+   -p          synchronized product
+   -t          transform a system into dot graphviz file format
+   -j          transform a system into json file format
+   -o file     output file
+   -d delim    delimiter string (default: _)
+   -n name     name of synchronized process (default: P)
+   -h          help
+reads from standard input if file is not provided
+```
+
+- Syntax check is performed when option `-c` is specified. `tck-syntax` checks
+  that the input file contains a syntactically valid description of system of
+  timed automata and reports all errors and warnings.
+- Model flattening (synchronized product) consists in transforming a model with
+  several concurrent (timed) processes in an equivalent model with a single process
+  (but the exact same runs). This feature is selected with option `-p`. Then, option
+  `-o` selects the output file, option `-n name` sets the name of the resulting
+  process, and option `-d delim` sets the delimiter used to build state and
+  event names in the resulting process.
+- Options `-t` and `-j` allow to translate the TChecker model as a graphviz DOT file
+  and as a JSON file respectively. The output file is specified with option `-o`.
+
+# The tool `tck-simulate`
+
+The tool `tck-simulate` is a simulator of timed automata models. It can do randomized simulation as well as interactive simulation. It also outputs the simulation trace using the graphviz DOT file format if asked to
+
+Launching the tool with option `-h` lists the features implemented in the tool:
+
+```
+Usage: tck-simulate [options] [file]
+   -i          interactive simulation
+   -r N        randomized simulation, N steps
+   -o file     output file for simulation trace
+   -h          help
+reads from standard input if file is not provided
+```
+
+- options `-i` and `-r` allow to select interactive or randomized simulation. Exactly one of them should be selected. The randomized simulation (`-r`) should be provided a maximum number of steps. Notice that it is possible to use randomized selection at any time during the interactive simulation.
+- the output file is set with option `-o`. The simulator outputs the simulation trace using the graphviz DOT file format in the output file. By default, it will write on the standard output.
 
 # The tool `tck-reach`
 
@@ -60,47 +116,13 @@ reads from standard input if file is not provided
   rely on the absence of collisions in hash table. Thus, we recommend to
   increase the size of hash tables for big models.
 
-# The tool `tck-simulate`
+# The tool `tck-liveness`
 
-The tool `tck-simulate` is a simulator of timed automata models. It can do randomized simulation as well as interactive simulation. It also outputs the simulation trace using the graphviz DOT file format if asked to
+The tool `tck-lievess` implements several liveness verification algorithms:
 
-Launching the tool with option `-h` lists the features implemented in the tool:
+- `couvscc` is based on Couvreur's SCC-decomposition based algorithm (please,
+  refer to: J-M Couvreur. On-the-fly verification of linear temporal logic. In
+  Proc. Formal Methods, LNCS 1708, pp. 253-271, 1999). 
+- `ndfs`
 
-```
-Usage: tck-simulate [options] [file]
-   -i          interactive simulation
-   -r N        randomized simulation, N steps
-   -o file     output file for simulation tarce
-   -h          help
-reads from standard input if file is not provided
-```
-
-- options `-i` and `-r` allow to select interactive or randomized simulation. Exactly one of them should be selected. The randomized simulation (`-r`) should be provided a maximum number of steps. Notice that it is possible to use randomized selection at any time during the interactive simulation.
-- the output file is set with option `-o`. The simulator outputs the simulation trace using the graphviz DOT file format in the output file. By default, it will write on the standard output.
-
-# The tool `tck-syntax`
-
-The tool `tck-syntax` implements several analysis on TChecker files: syntax
-check, model transformation, etc. Launching the tool with option `-h` yields the
-list of features:
-
-```
-Usage: tck-syntax [options] [file]
-   -c          syntax check (timed automaton)
-   -p          synchronized product
-   -o file     output file
-   -d delim    delimiter string (default: _)
-   -n name     name of synchronized process (default: P)
-   -h          help
-reads from standard input if file is not provided
-```
-
-- Syntax check is performed when option `-c` is specified. `tck-syntax` checks
-  that the input file contains a syntactically valid description of timed
-  automaton and reports all errors.
-- Model flattening (synchronized product) consists in transforming a model with
-  several concurrent processes in an equivalent model with a single process (but
-  the exact same runs). This feature is selected with option `-p`. Then, option
-  `-o` selects the output file, option `-n name` sets the name of the resulting
-  process, and option `-d delim` sets the delimiter used to build state and
-  event names in the resulting process.
+Launching the tool with option `-h` yields a list of features:
