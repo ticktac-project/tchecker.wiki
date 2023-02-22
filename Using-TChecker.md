@@ -1,23 +1,52 @@
 *Foreword:* this document describes how to use TChecker tools v0.3 and above.
 For previous versions of TChecker, please refer to the [corresponding documentation](https://github.com/ticktac-project/tchecker/wiki/Using-TChecker-v0.2).
 
-TChecker is a verification tool for timed automata and a plateform for testing
-new algorithms. It implements several verification algorithms. This document
-describes how to invoke these algorithms using the command line tools.
+TChecker is a verification tool for timed automata as well as a plateform for
+testing new algorithms. It implements several verification algorithms. This
+document describes how to invoke these algorithms using the command line tools.
 Currently, TChecker consists of four tools: `tck-syntax`, `tck-simulate`,
 `tck-reach` and `tck-liveness`. Running the tools with command-line option `-h`
 lists all available command-line options.
 
-1. [The workflow](#the-workflow)
-1. [The tool `tck-syntax`](#the-tool-tck-syntax)
-1. [The tool `tck-simulate`](#the-tool-tck-simulate)
-1. [The tool `tck-reach`](#the-tool-tck-reach)
-1. [The tool `tck-liveness`](#the-tool-tck-liveness)
+- [The workflow](#the-workflow)
+- [The tool `tck-syntax`](#the-tool-tck-syntax)
+- [The tool `tck-simulate`](#the-tool-tck-simulate)
+- [The tool `tck-reach`](#the-tool-tck-reach)
+- [The tool `tck-liveness`](#the-tool-tck-liveness)
 
 # The workflow
 
-Verification algorithms take as input models written in the TChecker file format.
-This file format has 
+The first step in order to use these tools consists in writing a model that
+complies with the [TChecker input format](https://github.com/ticktac-project/tchecker/wiki/TChecker-file-format).
+We recommend using the tool `tck-syntax` with option `-c` to check that the model is
+syntactically correct (please refer to [The tool `tck-syntax`](#the-tool-tck-syntax)) below.
+
+Please notice that TChecker input files consist in a list of declarations (of variables,
+processes, locations, edges, etc). Each of these declarations is terminated by an optional
+list of attributes. For instance, the declaration below defines an edge in process `P`
+from location `r` to location `s`, with event `e`. This declaration is terminated by
+a list of attributes: `provided` with value `x<1`, and `foo` with value `bar`. TChecker
+interprets the attribute `provided`  as the guard of the edge (please refer to
+[TChecker input format](https://github.com/ticktac-project/tchecker/wiki/TChecker-file-format)
+for details). However, `foo` is unknown and thus uninterpreted. TChecker does not have fixed
+list of valid attributes: it is valid to add new  attributes like `foo` in order to use them
+in your own algorithms implemented in TChecker. However, as a result, a typo such as `povided`
+instead of `provided` is not detected as a syntax error by TChecker tools but as an
+unknown attribute that will be ignored by the algorithms that are currently implemented.
+Such misspelling can still be detected by running `tck-syntax -c` as the tool issues a warning
+for every attribute name that is unknown to TChecker.
+
+```
+edge:P:r:s:e{provided: x<1 : foo: bar}
+```
+
+Once a syntactically correct model has been written, it is generally a good idea to use
+the simulator `tck-simulate` to check that the model behaves as expected. It is
+particularly useful to check that synchronisations of events work as expected. Please,
+notice that events which do not appear in a synchronization occur asynchronously.
+
+Finally, the verification tools `tck-reach` and `tck-liveness` can be used to assess that
+the model satisfies its specification.
 
 # The tool `tck-syntax`
 
@@ -120,9 +149,36 @@ reads from standard input if file is not provided
 
 The tool `tck-lievess` implements several liveness verification algorithms:
 
-- `couvscc` is based on Couvreur's SCC-decomposition based algorithm (please,
-  refer to: J-M Couvreur. On-the-fly verification of linear temporal logic. In
-  Proc. Formal Methods, LNCS 1708, pp. 253-271, 1999). 
-- `ndfs`
+- `couvscc` is based on Couvreur's SCC-decomposition based algorithm as described in Andreas Gaiser, Stefan Schwoon: Comparison of Algorithms for Checking Emptiness on Büchi Automata. MEMICS 2009
+- `ndfs` is the standard nested depth-first search algorithm with the optimisations presented in Andreas Gaiser, Stefan Schwoon: Comparison of Algorithms for Checking Emptiness on Büchi Automata. MEMICS 2009
 
 Launching the tool with option `-h` yields a list of features:
+
+```
+Usage: ./src/tck-liveness [options] [file]
+   -a algorithm  liveness algorithm
+          couvscc    Couvreur's SCC-decomposition-based algorithm
+                     search an accepting cycle that visits all labels
+          ndfs       nested depth-first search algorithm over the zone graph
+                     search an accepting cycle with a state with all labels
+   -C out_file   output a certificate (as a graph) in out_file
+   -h            help
+   -l l1,l2,...  comma-separated list of accepting labels
+   --block-size  size of allocation blocks
+   --table-size  size of hash tables
+reads from standard input if file is not provided
+```
+
+- `-a` selects the livenes verification algorithm. This option is mandatory.
+- `-C file` outputs in `file` a part of the zone graph that certifies the existence
+  or the absence of an Büchi accepting run.
+- `-l` specifies a list of labels. The `ndfs` algorithm searches for run with a state with all the labels in the list, that occurs infinitely often. The `couvscc` algorithm searches for an SCC that contains all the labels in the list (although they may appear on distinct states in the SCC). If no label is specified, the algorithms compute the entire state-space of the timed automaton.
+- `--block-size` specifies the size of allocation blocks. TChecker uses pool
+  allocators and garbage collection. Increasing the size of allocation blocks
+  results in allocating more objects (states, zones, etc) at a time. This may
+  increase memory consumption by allocating more memory that actually needed,
+  however, on this will decrease the number of garbage collections. Hence, we
+  recommend to increase the size of allocation blocks for big models.
+- `--table-size` specifies the size of hash tables. The performances of TChecker
+  rely on the absence of collisions in hash table. Thus, we recommend to
+  increase the size of hash tables for big models.
