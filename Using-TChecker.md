@@ -48,6 +48,8 @@ notice that events which do not appear in a synchronization occur asynchronously
 Finally, the verification tools `tck-reach` and `tck-liveness` can be used to assess that
 the model satisfies its specification.
 
+The description of tools below correspond to the latest version of the tools in the repository. It may slightly differ to the version of the tools in the latest release. Each tool can be run with option `-h` to get a description of its features.
+
 # The tool `tck-syntax`
 
 The tool `tck-syntax` implements several analysis on TChecker files: syntax
@@ -101,8 +103,7 @@ reads from standard input if file is not provided
 
 The tool `tck-reach` implements several reachability algorithms:
 
-- `reach` which is the standard reachability algorithm on the abstract zone
-  graph.
+- `reach` which is the standard reachability algorithm: depth-first search or breadth-first search on the abstract zone graph.
 - `covreach` which extends the previous algorithm with state covering w.r.t.
   zone inclusion. This is the standard algorithm for reachability analysis of
   timed automata, which is implemented in other tools like UPPAAL.
@@ -112,14 +113,18 @@ The tool `tck-reach` implements several reachability algorithms:
 
 Launching the tool with option `-h` yields a list of features:
 ```
-Usage: tck-reach [options] [file]
+Usage: ./build/src/tck-reach [options] [file]
    -a algorithm  reachability algorithm
-          reach:     standard reachability algorithm over the zone graph
-          concur19:  reachability algorithm with covering over the local-time zone graph
-          covreach:  reachability algorithm with covering over the zone graph
-   -C out_file   output a certificate (as a graph) in out_file
+          reach      standard reachability algorithm over the zone graph
+          concur19   reachability algorithm with covering over the local-time zone graph
+          covreach   reachability algorithm with covering over the zone graph
+   -C type       type of certificate
+          none       no certificate (default)
+          graph      graph of explored state-space
+          symbolic   symbolic run to a state with searched labels (if any)
    -h            help
    -l l1,l2,...  comma-separated list of searched labels
+   -o out_file   output file for certificate (default is standard output)
    -s bfs|dfs    search order
    --block-size  size of allocation blocks
    --table-size  size of hash tables
@@ -127,12 +132,9 @@ reads from standard input if file is not provided
 ```
 
 - `-a` selects the reachability algorithm. This option is mandatory.
-- `-C file` outputs in `file` a certificate of reachability/non-reachability as
-  a graph that represents all reachable states and all runs of the timed
-  automaton.
-- `-l` specifies a list of labels. The reachability algorithms search for a state
-  that has all the specified labels. If no label is specified, the algorithms
-  compute the entire state-space of the timed automaton.
+- `-C` selects the type of reachability certificate. Choosing `graph` outputs a graph representation of the part of the state-space that has been explored, whereas choosing `symbolic` will output a symbolic run to a state with searched labels. Observe that the certificate of unreachability is always output as a graph representation of the state-space. Choosing `symbolic` implies restricted covering in algorithms `concur19` and `covreach` which may lead to bigger unreachability certificates, hence memory usage.
+- `-o file` outputs the certificate in `file`. By default, the certificate, if required, is written on the standard output.
+- `-l` specifies a list of labels. The reachability algorithms search for a state that has all the specified labels. If no label is specified, the algorithms compute the entire state-space of the timed automaton.
 - `-s` selects a search order for the algorithms which can be either
   breadth-first search (bfs) or depth-first search (dfs)
 - `--block-size` specifies the size of allocation blocks. TChecker uses pool
@@ -147,7 +149,7 @@ reads from standard input if file is not provided
 
 # The tool `tck-liveness`
 
-The tool `tck-lievess` implements several liveness verification algorithms:
+The tool `tck-liveness` implements several liveness verification algorithms:
 
 - `couvscc` is based on Couvreur's SCC-decomposition based algorithm as described in Andreas Gaiser, Stefan Schwoon: Comparison of Algorithms for Checking Emptiness on Büchi Automata. MEMICS 2009
 - `ndfs` is the standard nested depth-first search algorithm with the optimisations presented in Andreas Gaiser, Stefan Schwoon: Comparison of Algorithms for Checking Emptiness on Büchi Automata. MEMICS 2009
@@ -155,23 +157,24 @@ The tool `tck-lievess` implements several liveness verification algorithms:
 Launching the tool with option `-h` yields a list of features:
 
 ```
-Usage: ./src/tck-liveness [options] [file]
+Usage: ./build/src/tck-liveness [options] [file]
    -a algorithm  liveness algorithm
           couvscc    Couvreur's SCC-decomposition-based algorithm
                      search an accepting cycle that visits all labels
           ndfs       nested depth-first search algorithm over the zone graph
                      search an accepting cycle with a state with all labels
-   -C out_file   output a certificate (as a graph) in out_file
+   -C            output a certificate (explored state-space) as a graph
    -h            help
    -l l1,l2,...  comma-separated list of accepting labels
+   -o out_file   output file for certificate (default is standard output)
    --block-size  size of allocation blocks
    --table-size  size of hash tables
 reads from standard input if file is not provided
 ```
 
 - `-a` selects the livenes verification algorithm. This option is mandatory.
-- `-C file` outputs in `file` a part of the zone graph that certifies the existence
-  or the absence of an Büchi accepting run.
+- `-C` asks for a certificate to be output. The certificate is a graph representation of the explored path of the state-space.
+- `-o file` outputs the certificate in `file` (if required).
 - `-l` specifies a list of labels. The `ndfs` algorithm searches for run with a state with all the labels in the list, that occurs infinitely often. The `couvscc` algorithm searches for an SCC that contains all the labels in the list (although they may appear on distinct states in the SCC). If no label is specified, the algorithms compute the entire state-space of the timed automaton.
 - `--block-size` specifies the size of allocation blocks. TChecker uses pool
   allocators and garbage collection. Increasing the size of allocation blocks
