@@ -1,24 +1,24 @@
 # Coding a reachability algorithm using TChecker libraries
 
 *Foreword:* this version of the tutorial is for TChecker v0.3 and above. In case you
-want to use previous versions of TChecker, please refer to the [tutorial up to v0.2](https://github.com/ticktac-project/tchecker/wiki/Implementing-a-reachability-algorithm-using-TChecker-libraries-v0.2)
-
+want to use previous versions of TChecker, please refer to the [tutorial up to v0.2](https://github.com/ticktac-project/tchecker/wiki/Implementing-a-reachability-algorithm-using-TChecker-libraries-v0.2). Notice that this tutorial is kept up-to-date with the latest version of TChecker (unless we forgot to!) so it may not compile with version older than the current one.
 
 This tutorial shows how to use TChecker libraries to program a standard
 reachability algorithm for transition systems. 
 
-1. [The reachability algorithm](#the-reachability-algorithm)
-1. [Before we start](#before-we-start)
-1. [Parsing TChecker input files](#parsing-tchecker-input-files)
-1. [Building a zone graph from a system declaration](#building-a-zone-graph-from-a-system-declaration)
-1. [Transition systems](#transition-systems)
-1. [Implementation of the reachability algorithm](#implementation-of-the-reachability-algorithm)
-1. [Adding predicate P for reachability checking](#adding-predicate-p-for-reachability-checking)
-1. [Building a (un-)reachability certificate](#building-a-un-reachability-certificate)
-    1. [Abstract waiting containers](#abstract-waiting-containers)
-    1. [The reachability graph](#the-reachability-graph)
-    1. [Building the graph during reachability analysis](#building-the-graph-during-reachability-analysis)
-    1. [Outputting the reachability graph](#outputting-the-reachability-graph)
+- [Coding a reachability algorithm using TChecker libraries](#coding-a-reachability-algorithm-using-tchecker-libraries)
+  - [The reachability algorithm](#the-reachability-algorithm)
+  - [Before we start](#before-we-start)
+  - [Parsing TChecker input files](#parsing-tchecker-input-files)
+  - [Building a zone graph from a system declaration](#building-a-zone-graph-from-a-system-declaration)
+  - [Transition systems](#transition-systems)
+  - [Implementation of the reachability algorithm](#implementation-of-the-reachability-algorithm)
+  - [Adding predicate P for reachability checking](#adding-predicate-p-for-reachability-checking)
+  - [Building a (un-)reachability certificate](#building-a-un-reachability-certificate)
+    - [Abstract waiting containers](#abstract-waiting-containers)
+    - [The reachability graph](#the-reachability-graph)
+    - [Building the graph during reachability analysis](#building-the-graph-during-reachability-analysis)
+    - [Outputting the reachability graph](#outputting-the-reachability-graph)
 
 ## The reachability algorithm
 
@@ -63,7 +63,7 @@ You first need to install TChecker. To that purpose, clone the
 [installation
 instructions](https://github.com/ticktac-project/tchecker/wiki/Installation-of-TChecker).
 
-The archive [reachability-tutorial-v0.4.tar.gz](https://github.com/ticktac-project/tchecker/files/9047927/reachability-tutorial-v0.4.tar.gz)
+The archive [reachability-tutorial-v0.5.tar.gz](https://github.com/ticktac-project/tchecker/files/9047927/reachability-tutorial-v0.5.tar.gz)
 contains the source files of the tutorial (in directory `src`). The file
 `src/reach.cc` is identical to `src/reach-0.src` and is the starting point of
 the tutorial. You can choose to update `src/reach.cc` to follow the steps of the
@@ -199,7 +199,7 @@ modify the declaration above to get a shared pointer to the system:
 std::shared_ptr<tchecker::ta::system_t const> system{new tchecker::ta::system_t{*sysdecl}};
 
 std::shared_ptr<tchecker::zg::zg_t>
-zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size)};
+zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
 ```
 
 This program defines a variable `zg` that is (a shared pointer to) the zone
@@ -216,7 +216,7 @@ by pool allocators. The parameter `block_size` specifies the number of objects
 (states, transitions, etc) that are allocated in single allocation. The value of
 `block_size` is not relevant for this tutorial. In general, a higher value may
 lead to increased memory consumption, but greater garbage collection
-performance.
+performance. The zone graph also makes use of internal hash table, which can be configured with parameter `table_size`, which sets the size of the table. Bigger values will reduce the risk of collisions at the cost of higher memory usage.
 
 Here is the current version of our program (`src/reach-1.cc` from the archive):
 
@@ -236,7 +236,8 @@ int main(int argc, char * argv[])
     return 1;
   }
 
-  std::size_t block_size = 10000;
+  std::size_t const block_size = 10000;
+  std::size_t const table_size = 65536;
 
   tchecker::parsing::system_declaration_t const * sysdecl = nullptr;
   try {
@@ -248,7 +249,7 @@ int main(int argc, char * argv[])
     std::shared_ptr<tchecker::ta::system_t const> system{new tchecker::ta::system_t{*sysdecl}};
 
     std::shared_ptr<tchecker::zg::zg_t> 
-    zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size)};
+    zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
   }
   catch (std::exception const & e) {
     std::cerr << tchecker::log_error << e.what() << std::endl;
@@ -306,7 +307,7 @@ some algorithms. If the `mask` is set to `tchecker::STATE_OK`, the method `next`
 above only adds `s0` to the vector `v`. If `mask` is set to 
 `tchecker::STATE_OK | tchecker::STATE_INTVARS_GUARD_VIOLATED` then both `s0` and
 `s1` are added to `v`. We usually filter states with status `tchecker::STATE_OK`
-to only get actual initial and successor states.
+to only get actual initial and successor states. This is the default value.
 
 The state and transition in triples `<status, s, t>` have type
 `tchecker::zg::state_sptr_t` and `tchecker::zg::transition_sptr_t` respectively.
@@ -364,7 +365,7 @@ void reach(tchecker::zg::zg_t & zg)
   std::unordered_set<tchecker::zg::state_sptr_t, state_sptr_hash_t, state_sptr_equal_t> passed;
   std::vector<tchecker::zg::zg_t::sst_t> v;
 
-  zg.initial(v, tchecker::STATE_OK);
+  zg.initial(v);
   for (auto && [status, s, t] : v) {
     waiting.push(s);
     passed.insert(s);
@@ -375,7 +376,7 @@ void reach(tchecker::zg::zg_t & zg)
     tchecker::zg::const_state_sptr_t s{waiting.top()};
     waiting.pop();
 
-    zg.next(s, v, tchecker::STATE_OK);
+    zg.next(s, v);
     for (auto && [status, next_s, t] : v) {
       if (passed.find(next_s) == passed.end()) {
         waiting.push(next_s);
@@ -440,7 +441,7 @@ bool reach(tchecker::zg::zg_t & zg, boost::dynamic_bitset<> const & labels)
   std::unordered_set<tchecker::zg::state_sptr_t, state_sptr_hash_t, state_sptr_equal_t> passed;
   std::vector<tchecker::zg::zg_t::sst_t> v;
 
-  zg.initial(v, tchecker::STATE_OK);
+  zg.initial(v);
   for (auto && [status, s, t] : v) {
     waiting.push(s);
     passed.insert(s);
@@ -454,7 +455,7 @@ bool reach(tchecker::zg::zg_t & zg, boost::dynamic_bitset<> const & labels)
     if (accepting(s, zg, labels))
       return true;
 
-    zg.next(s, v, tchecker::STATE_OK);
+    zg.next(s, v);
     for (auto && [status, next_s, t] : v) {
       if (passed.find(next_s) == passed.end()) {
         waiting.push(next_s);
@@ -573,8 +574,8 @@ We can now define our reachability graph from the class
 ```c++
 class graph_t : public tchecker::graph::reachability::graph_t<node_t, edge_t, node_hash_t, node_equal_to_t> {
 public:
-  graph_t(std::shared_ptr<tchecker::zg::zg_t> const & zg, std::size_t block_size, std::size_t table_size)
-  : tchecker::graph::reachability::graph_t<node_t, edge_t, node_hash_t, node_equal_to_t>(block_size, table_size),
+  graph_t(std::shared_ptr<tchecker::zg::zg_t> const & zg, std::size_t block_size, std::size_t table_size, node_hash_t & node_hash, node_equal_to_t & node_equal)
+  : tchecker::graph::reachability::graph_t<node_t, edge_t, node_hash_t, node_equal_to_t>(block_size, table_size, node_hash, node_equal),
     _zg(zg)
   {}
 
@@ -612,6 +613,8 @@ The parameters `block_size` and `table_size` of the constructor play the same
 role as before. They determine the size of allocation blocks, and the size of
 hash tables respectively.
 
+The parameters `node_hash` and `node_equal` are a hash functor and a node equality predicate that are passed to the graph to detect equal nodes.
+
 Our graph allocates and stores nodes and edges. All allocated nodes and edges
 are deallocated automatically. Notice that the destructor of the graph needs to
 clear the graph to remove all nodes and edges from containers before they are
@@ -624,18 +627,18 @@ graph while it performs reachability analysis:
 
 ```c++
 std::tuple<bool, std::shared_ptr<graph_t>> 
-reach(std::shared_ptr<tchecker::zg::zg_t> const & zg, boost::dynamic_bitset<> const & labels)
+reach(std::shared_ptr<tchecker::zg::zg_t> const & zg, boost::dynamic_bitset<> const & labels, std::size_t block_size, std::size_t table_size)
 {
   using node_sptr_t = graph_t::node_sptr_t;
   using waiting_t = tchecker::waiting::waiting_t<node_sptr_t>;
 
   std::unique_ptr<waiting_t> waiting{tchecker::waiting::factory<node_sptr_t>(tchecker::waiting::STACK)};
-  std::shared_ptr<graph_t> graph{new graph_t{zg, 10000, 65536}};
+  std::shared_ptr<graph_t> graph{new graph_t{zg, block_size, table_size}};
 
   std::vector<tchecker::zg::zg_t::sst_t> v;
   bool reachable = false;
 
-  zg->initial(v, tchecker::STATE_OK);
+  zg->initial(v);
   for (auto && [status, s, t] : v) {
     auto && [is_new_node, initial_node] = graph->add_node(s);
     if (is_new_node)
@@ -652,7 +655,7 @@ reach(std::shared_ptr<tchecker::zg::zg_t> const & zg, boost::dynamic_bitset<> co
       break;
     }
 
-    zg->next(node->state_ptr(), v, tchecker::STATE_OK);
+    zg->next(node->state_ptr(), v);
     for (auto && [status, s, t] : v) {
       auto && [is_new_node, next_node] = graph->add_node(s);
       if (is_new_node)
@@ -724,7 +727,7 @@ public:
 Finally, we output the graph in the function `main`:
 
 ```c++
-auto && [is_reachable, graph] = reach(zg, labels);
+auto && [is_reachable, graph] = reach(zg, labels, block_size, table_size);
 
 if (is_reachable)
   std::cout << "Reachable" << std::endl;
