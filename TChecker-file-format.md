@@ -229,7 +229,7 @@ sync:sync_constraints{attributes}
 ```
 
 declares a synchronisation constraint with given `attributes`.
-`sync_constraints` is a column-separated list of synchronisation constraints of
+`sync_constraints` is a colon-separated list of synchronisation constraints of
 the form `p@e` or `p@e?` where `p` is a process name, `e` is an event name, and
 the option question mark `?` denotes a weak synchronisation. Process `p`
 and event `e` shall have been declared before the synchronisation is
