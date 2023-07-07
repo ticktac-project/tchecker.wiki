@@ -1,6 +1,6 @@
 # Coding a reachability algorithm using TChecker libraries
 
-*Foreword:* this version of the tutorial is for TChecker v0.3 and above. In case you
+*Foreword:* this version of the tutorial is for TChecker v0.6 and above. In case you
 want to use previous versions of TChecker, please refer to the [tutorial up to v0.2](https://github.com/ticktac-project/tchecker/wiki/Implementing-a-reachability-algorithm-using-TChecker-libraries-v0.2). Notice that this tutorial is kept up-to-date with the latest version of TChecker (unless we forgot to!) so it may not compile with version older than the current one.
 
 This tutorial shows how to use TChecker libraries to program a standard
@@ -19,6 +19,7 @@ reachability algorithm for transition systems.
     - [The reachability graph](#the-reachability-graph)
     - [Building the graph during reachability analysis](#building-the-graph-during-reachability-analysis)
     - [Outputting the reachability graph](#outputting-the-reachability-graph)
+  - [Backward reachability](#backward-reachability)
 
 ## The reachability algorithm
 
@@ -196,10 +197,10 @@ modify the declaration above to get a shared pointer to the system:
 
 
 ```c++
-std::shared_ptr<tchecker::ta::system_t const> system{new tchecker::ta::system_t{*sysdecl}};
+std::shared_ptr<tchecker::ta::system_t const> system = std::make_shared<tchecker::ta::system_t>(*sysdecl);
 
 std::shared_ptr<tchecker::zg::zg_t>
-zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
+zg{tchecker::zg::factory(system, tchecker::ts::SHARING, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
 ```
 
 This program defines a variable `zg` that is (a shared pointer to) the zone
@@ -210,13 +211,16 @@ refer to the file `include/tchecker/zg/zg.hh` for details. These are the
 standard semantics and extrapolations used in standard model-checkers for timed
 automata.
 
-Finally, all the states and transitions allocated by the zone graph are
-automatically garbage collected. To that purpose, memory allocation is handled
-by pool allocators. The parameter `block_size` specifies the number of objects
+All the states and transitions allocated by the zone graph are automatically garbage collected. To that purpose, memory allocation is handled by pool allocators. The parameter `block_size` specifies the number of objects
 (states, transitions, etc) that are allocated in single allocation. The value of
 `block_size` is not relevant for this tutorial. In general, a higher value may
 lead to increased memory consumption, but greater garbage collection
 performance. The zone graph also makes use of internal hash table, which can be configured with parameter `table_size`, which sets the size of the table. Bigger values will reduce the risk of collisions at the cost of higher memory usage.
+
+Finally, zone graphs can share states and transitions components (tuple of
+locations, zone, etc) to save (quite a lot of) memory. This is specified by the parameter `tchecker::ts::SHARING`.
+
+> From versions v0.3 to v0.5 there is no `sharing_type` parameter. Indeed, there was a specialized implementation of the zone graph, called `tchecker::zg::sharing_zg_t` which was not covered by this tutorial.
 
 Here is the current version of our program (`src/reach-1.cc` from the archive):
 
@@ -246,10 +250,10 @@ int main(int argc, char * argv[])
       throw std::runtime_error("System declaration cannot be built");
     std::cout << *sysdecl << std::endl;
 
-    std::shared_ptr<tchecker::ta::system_t const> system{new tchecker::ta::system_t{*sysdecl}};
+    std::shared_ptr<tchecker::ta::system_t const> system = std::make_shared<tchecker::ta::system_t>(*sysdecl);
 
     std::shared_ptr<tchecker::zg::zg_t> 
-    zg{tchecker::zg::factory(system, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
+    zg{tchecker::zg::factory(system, tchecker::ts::SHARING, tchecker::zg::ELAPSED_SEMANTICS, tchecker::zg::EXTRA_LU_PLUS_LOCAL, block_size, table_size)};
   }
   catch (std::exception const & e) {
     std::cerr << tchecker::log_error << e.what() << std::endl;
@@ -266,7 +270,7 @@ a zone graph, but it does not use it yet.
 ## Transition systems
 
 The class `tchecker::zg::zg_t` implements the transition system interface
-`tchecker::ts::ts_t` in file `include/tchecker/ts/ts.hh`. This interface
+`tchecker::ts::fwd_t` in file `include/tchecker/ts/fwd.hh`. This interface
 provides several methods to perform forward reachability in the transition
 system. We will focus on two methods:
 
@@ -323,7 +327,7 @@ In order to implement the reachability algorithm presented above, we further
 need two containers: a list of waiting states that we need to explore, and a set
 of passed states that we have already explored. The waiting list will be
 implemented as a stack of states: `std::stack<tchecker::zg::state_sptr_t>` (we
-could as well as chosen a queue of states to implement a breadth-first state
+could as well have chosen a queue of states to implement a breadth-first state
 instead of a depth-first state).
 
 The set of passed states requires more work. We will use a hash table of states
@@ -394,6 +398,15 @@ next section, we extend this function with reachability checking. The current
 version of our program is available in the file `src/reach-2.cc` from the
 archive.
 
+> NB: we could make our functors `state_sptr_hash_t` and `state_sptr_equal_t` 
+> more efficient. Indeed, we built our zone graph `zg` with sharing type 
+> `tchecker::ts::SHARING`. Hence, we could use function 
+> `tchecker::zg::shared_equal_to` instead of `operator==` and function 
+> `tchecker::zg::shared_hash_value` instead of function 
+> `tchecker::zg::hash_value`. These two functions compare pointers instead of 
+> pointed values, which is valid as each value (tuple of locations, zone, etc) 
+> is uniquely represented in memory with sharing type `tchecker::ts::SHARING`.
+
 ## Adding predicate P for reachability checking
 
 The standard way to specify reachability properties in TChecker is to label
@@ -423,7 +436,9 @@ From v0.4, the class `tchecker::zg::zg_t` provides methods:
 boost::dynamic_bitset<> labels(tchecker::zg::const_state_sptr_t const & s) const;
 bool is_valid_final(tchecker::zg::const_state_sptr_t const & s) const;
 ```
-that respectively: return the set of labels of state `s`, and check if state `s` is a valid final state.
+that respectively: return the set of labels of state `s`, and check if state `s` is a valid final state. These two methods are defined in the interface `tchecker::ts::inspector_t` which is implemented by `tchecker::zg::zg_t`.
+
+
 So, we define a function `accepting` that tells if a state `s` is accepting. We then use function `accepting`
 in our function `reach` to detect accepting states. Observe that we choose to interpret an empty set `labels`
 as non-accepting.
@@ -675,7 +690,7 @@ reachability graph. Once again, we choosed to build a waiting stack but we could
 run a breadth-first search instead if a depth-first search by replacing
 `tchecker::waiting::STACK` by `tchecker::waiting::QUEUE`.
 
-Notice that the class `tchecker::graph::reachability::graph_t` provides with a
+Notice that the class `tchecker::graph::reachability::graph_t` provides a
 method `add_node` that either returns the node in the graph that already stores
 state `s` if any, or that creates a new node that stores state `s` if no such
 node already exist in the graph. The flag `is_new_node` allows to differentiate
@@ -741,3 +756,92 @@ The full program is available in `src/reach-4.cc` from the archive. TChecker
 provides its own implementation of the reachability algorithm. We refer the
 reader to files `include/tchecker/algorithms/reach/algorithm.hh`,
 `src/tck-reach/zg-reach.hh` and `src/tck-reach/zg-reach.cc` for details.
+
+## Backward reachability
+
+From version v0.6, TChecker provides backward state-space computation. The 
+corresponding interface is defined in the file `include/tchecker/ts/bwd.hh`.
+The class `tchecker::zg::zg_t` implements this interface and allows to do 
+backward state-space computation on the zone graph.
+
+Our goal is to implement the following algorithm in TChecker, where `F` is a 
+set of final states, and `prev(s)` returns the set of predecessor states of `s` 
+in the transition system.
+
+```
+push every state in F on the stack
+add all states in F in the set of visited states
+while (the stack is not empty) do
+  let s be the top state on the stack
+  pop the stack
+  if s is an initial state:
+    return "final states are reachable"
+  for each predecessor s' in prev(s) do
+    if (s' is not in the set of visited states)
+      push s' on the stack
+      add s' to the set of visited states
+    end
+  end
+end
+return "final states are not reachable"
+```
+
+The code below is an implementation of the algorithm above using TChecker 
+libraries. It performs a backward state-space exploration from a set of final 
+states identified through a set of labels. As before, labels can be specified 
+in TChecker input files using attribute `labels:` on states.
+
+To keep the code simple, we use a stack for the set of waiting states, and an 
+unordered set for the set of passed states. Exploration relies on two methods:
+`tchecker::zg::zg_t::final` and `tchecker::zg::zg_t::prev` that return the set 
+of final states (according to `labels`) and the set of predecessor states in a 
+zone graph. These methods are provided by the interface `tchecker::ts::bwd.hh`.
+
+The algorithm terminates either when all the state-space has been visited, or 
+when an initial state has been found. To that purpose, we use the method 
+`tchecker::zg::zg_t::is_initial`.
+
+```c++
+bool bwd_reach(tchecker::zg::zg_t & zg, boost::dynamic_bitset<> const & labels)
+{
+  std::stack<tchecker::zg::state_sptr_t> waiting;
+  std::unordered_set<tchecker::zg::state_sptr_t, state_sptr_hash_t, state_sptr_equal_t> passed;
+  std::vector<tchecker::zg::zg_t::sst_t> v;
+
+  zg.final(labels, v);
+  for (auto && [status, s, t] : v) {
+    waiting.push(s);
+    passed.insert(s);
+  }
+  v.clear();
+
+  while (! waiting.empty()) {
+    tchecker::zg::const_state_sptr_t s{waiting.top()};
+    waiting.pop();
+
+    if (zg.is_initial(s))
+        return true;
+
+    zg.prev(s, v);
+    for (auto && [status, prev_s, t] : v) {
+      if (passed.find(prev_s) == passed.end()) {
+        waiting.push(prev_s);
+        passed.insert(prev_s);
+      }
+    }
+    v.clear();
+  }
+
+  return false;
+}
+```
+
+The full program is available in the file `reach-b.cc`. The set of final labels 
+is computed from a comma-separated list of string using method  
+`tchecker::ta::system_t::labels`. Parsing and zone graph instantiation are 
+performed as before. Notice that we do not need extrapolation to ensure 
+termination of the algorithm.
+
+As before, we can extend this program to build a certificate or (un)reachability, as a (backward) reachability graph. We leave this extension as an exercise for the reader.
+
+Forward exploration of the state-space should be preferred over backward computation when possible. Indeed backward exploration is significantly more expensive. The computation of final  states and previous states require to enumerate (almost) all possible discrete  states of the automaton. The number of discrete states is exponential in the  number of locations, the number of processes, and the domain of bounded integer variables.
