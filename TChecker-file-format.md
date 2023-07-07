@@ -22,26 +22,27 @@ A comment starts with symbol `#` and runs till the end of the line.
 
 Symbols `:`, `@` and `#` have a special meaning in TChecker files,
 and are thus reserved. Keywords: `clock`, `edge`, `event`, `int`,
-`location`, `process`, `sync` and `system` are reserved.
+`location`, `process`, `sync` and `system` are reserved. Every word
+starting with `tck` (any letter case) is also reserved.
 
 Identifiers are any string containing letters, numbers, underscore
 (`_`) and dot (`.`) and starting with either a letter or underscore
 (`_`).
 
-1. [The `system` declaration](#the-system-declaration)
-1. [The `process` declaration](#the-process-declaration)
-1. [The `event` declaration](#the-event-declaration)
-1. [The `clock` declaration](#the-clock-declaration)
-1. [The `int` declaration](#the-int-declaration)
-1. [The `location` declaration](#the-location-declaration)
-1. [The `edge` declaration](#the-edge-declaration)
-1. [The `sync` declaration](#the-sync-declaration)
-1. [Attributes](#attributes)
-   1. [Supported location attributes](#supported-location-attributes)
-   1. [Supported edge attributes](#supported-edge-attributes)
-1. [Expressions](#expressions)
-1. [Statements](#statements)
-1. [Semantics](#semantics)
+- [The `system` declaration](#the-system-declaration)
+- [The `process` declaration](#the-process-declaration)
+- [The `event` declaration](#the-event-declaration)
+- [The `clock` declaration](#the-clock-declaration)
+- [The `int` declaration](#the-int-declaration)
+- [The `location` declaration](#the-location-declaration)
+- [The `edge` declaration](#the-edge-declaration)
+- [The `sync` declaration](#the-sync-declaration)
+- [Attributes](#attributes)
+  - [Supported location attributes](#supported-location-attributes)
+  - [Supported edge attributes](#supported-edge-attributes)
+- [Expressions](#expressions)
+- [Statements](#statements)
+- [Semantics](#semantics)
 
 # The `system` declaration
 
