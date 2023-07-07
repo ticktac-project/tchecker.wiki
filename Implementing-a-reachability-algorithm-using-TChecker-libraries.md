@@ -64,7 +64,7 @@ You first need to install TChecker. To that purpose, clone the
 [installation
 instructions](https://github.com/ticktac-project/tchecker/wiki/Installation-of-TChecker).
 
-The archive [reachability-tutorial-v0.5.tar.gz](https://github.com/ticktac-project/tchecker/files/11465043/reachability-tutorial-v0.5.tar.gz)
+The archive [reachability-tutorial-v0.6.tar.gz](https://github.com/ticktac-project/tchecker/files/11980743/reachability-tutorial-v0.6.tar.gz)
 contains the source files of the tutorial (in directory `src`). The file
 `src/reach.cc` is identical to `src/reach-0.src` and is the starting point of
 the tutorial. You can choose to update `src/reach.cc` to follow the steps of the
