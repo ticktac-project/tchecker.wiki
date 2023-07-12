@@ -388,7 +388,7 @@ predicate_expr ::= ( predicate_expr )
 		 | int_term <= int_term
 		 | int_term >= int_term
 		 | int_term > int_term
-     | int_term {<, <=} int_term {<, <=} int_term
+                 | int_term {<, <=} int_term {<, <=} int_term
 
 int_term ::= INTEGER
            | lvalue_int
@@ -420,7 +420,7 @@ clock_expr ::= clock_term == int_term
 	     | clock_term <= int_term
 	     | clock_term >= int_term
 	     | clock_term > int_term
-       | int_term {<, <=} clock_term {<, <=} int_term
+             | int_term {<, <=} clock_term {<, <=} int_term
 
 clock_term ::= lvalue_clock
              | lvalue_clock - lvalue_clock
