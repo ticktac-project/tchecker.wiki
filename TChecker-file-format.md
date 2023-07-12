@@ -388,6 +388,7 @@ predicate_expr ::= ( predicate_expr )
 		 | int_term <= int_term
 		 | int_term >= int_term
 		 | int_term > int_term
+     | int_term {<, <=} int_term {<, <=} int_term
 
 int_term ::= INTEGER
            | lvalue_int
@@ -407,6 +408,8 @@ where `INT_VAR_ID` is a bounded integer variable identifier, and
 `int_term` are atomic expressions with the usual convention that the
 expression is false iff the term has value 0.
 
+Comined expressions such as `2 < i <= 3*j` are supported from release v0.7.
+
 There are restrictions on atomic expressions involving clock
 variables. We only allow comparisons of clocks or difference of clocks
 w.r.t. integer terms:
@@ -417,6 +420,7 @@ clock_expr ::= clock_term == int_term
 	     | clock_term <= int_term
 	     | clock_term >= int_term
 	     | clock_term > int_term
+       | int_term {<, <=} clock_term {<, <=} int_term
 
 clock_term ::= lvalue_clock
              | lvalue_clock - lvalue_clock
@@ -426,6 +430,8 @@ lvalue_clock ::= CLOCK_ID
 ```
 
 where `CLOCK_ID` is a clock identifier.
+
+Combined expressions such as `0 < x < 5*i` are supported from release v0.7.
 
 
 # Statements
