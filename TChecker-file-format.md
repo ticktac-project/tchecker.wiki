@@ -389,7 +389,7 @@ predicate_expr ::= ( predicate_expr )
 		 | int_term <= int_term
 		 | int_term >= int_term
 		 | int_term > int_term
-     | int_term {<, <=} int_term {<, <=} int_term
+                 | int_term {<, <=} int_term {<, <=} int_term
 
 int_term ::= INTEGER
            | lvalue_int
