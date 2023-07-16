@@ -27,7 +27,8 @@ starting with `tck` (any letter case) is also reserved.
 
 Identifiers are any string containing letters, numbers, underscore
 (`_`) and dot (`.`) and starting with either a letter or underscore
-(`_`).
+(`_`). From v0.7, identifiers starting with `$` are allowed by the parser.
+However, all such identifiers are reserved.
 
 - [The `system` declaration](#the-system-declaration)
 - [The `process` declaration](#the-process-declaration)
@@ -415,11 +416,9 @@ variables. We only allow comparisons of clocks or difference of clocks
 w.r.t. integer terms:
 
 ```
-clock_expr ::= clock_term == int_term
-             | clock_term < int_term
-	     | clock_term <= int_term
-	     | clock_term >= int_term
-	     | clock_term > int_term
+clock_expr ::= clock_term cmp int_term
+             | int_term cmp clock_term
+       | lvalue_clock cmp lvalue_clock
        | int_term {<, <=} clock_term {<, <=} int_term
 
 clock_term ::= lvalue_clock
@@ -427,11 +426,19 @@ clock_term ::= lvalue_clock
 
 lvalue_clock ::= CLOCK_ID
                | CLOCK_ID [ int_term ]
+
+cmp ::= == | < | <= | >= | >
 ```
 
 where `CLOCK_ID` is a clock identifier.
 
-Combined expressions such as `0 < x < 5*i` are supported from release v0.7.
+Prior to v0.7, only clock expressions of the first kind were allowed (clock term to the left of the comparator only). From v0.7, clock terms are also 
+allowed to the right of the operator. Combined expressions such as 
+`0 <= x < 5*i` have been added. Finally, comparison of two clocks can simply
+be written as `x==y`.
+
+Notice that combined clock expressions such as `0 <= x < 5*i` have the semantics
+of the conjunction of the two subformulas: `0 <= x && x < 5*i`.
 
 
 # Statements
