@@ -8,10 +8,10 @@ TChecker depends on several softwares and libraries listed below. Linux users ca
 
 * a C++ compiler with decent C++17 support (Clang >= 3.6 or GNU g++ >= 6
 should work. Apple LLVM >= 10.0.0 works)
-* CMake (>= 2.8)
+* CMake (>= 2.8.12) -- upgrade is comming as CMake < 3.5 will be deprecated
 * flex (>= 2.5.35)
 * bison (>= 3.0.4)
-* The Boost library (>= 1.65.0 -- probably works with earlier versions)
+* The Boost library (>= 1.81.0 -- boost::json is required)
 * Doxygen (>= 1.8.15 -- probably works with earlier versions)
 * Catch2 (>= 3.0.0 -- earlier releases of TChecker only works with v2)
 

@@ -83,21 +83,131 @@ reads from standard input if file is not provided
 
 # The tool `tck-simulate`
 
-The tool `tck-simulate` is a simulator of timed automata models. It can do randomized simulation as well as interactive simulation. It also outputs the simulation trace using the graphviz DOT file format if asked to
+The tool `tck-simulate` is a simulator of timed automata models. It can do randomized simulation as well as interactive simulation. It also outputs the simulation trace using the graphviz DOT file format if asked to.
 
 Launching the tool with option `-h` lists the features implemented in the tool:
 
 ```
-Usage: tck-simulate [options] [file]
-   -i          interactive simulation
+Usage: ./build/src/tck-simulate [options] [file]
+   -1          one-step simulation (output initial or next states if combined with -s)
+   -i          interactive simulation (default)
+   --json      display states/transitions in JSON format
    -r N        randomized simulation, N steps
-   -o file     output file for simulation trace
+   -o file     output file for simulation trace (default: stdout)
+   -s state    starting state, specified as a JSON object with keys vloc, intval and zone
+               vloc: comma-separated list of location names (one per process), in-between < and >
+               intval: comma-separated list of assignments (one per integer variable)
+               zone: conjunction of clock-constraints (following TChecker expression syntax)
+   -t          output simulation trace, incompatible with -1
    -h          help
 reads from standard input if file is not provided
 ```
 
-- options `-i` and `-r` allow to select interactive or randomized simulation. Exactly one of them should be selected. The randomized simulation (`-r`) should be provided a maximum number of steps. Notice that it is possible to use randomized selection at any time during the interactive simulation.
-- the output file is set with option `-o`. The simulator outputs the simulation trace using the graphviz DOT file format in the output file. By default, it will write on the standard output.
+The tool `tck-simulate` can be used in one of three modes: interactive (`-i`), random (`-r`) and one-step (`-1`). These three options are mutually exclusive.
+
+- option `-i` selects interactive simulation. At each step, the simulator will display the initial/next states and let the user select the state she wants to proceed with. Notice that it is possible to use randomized selection at any time during the interactive simulation.
+- option `-r` selects reandomized simulation. This option takes the maximum number of simulation steps as parameter.
+- option `-t` asks `tck-simulate` to output the simulation trace. The simulator outputs the simulation trace using the graphviz DOT file format. By default, the trace is output to the standard output.
+- option `-o` specifies an output file for the trace. It is only useful in combination with option `-t`.
+- option `-s` permits to specify the starting state of the simulation. It should be specified following TChecker JSON format (see below).
+- options `-1` and `--json` are provided to allow interaction of external tools with `tck-simulate`. Option `--json` tells the simulator to output initial states, as well as next states and transitions using JSON file format (see below). Option `-1` selects the one-step simulation mode. If a starting state is specified with option `-s`, one-step simulation will output the list of next states and transitions of the specified state. Without option `-s`, the simulator displays the list of initial states.
+
+Here are examples of the JSON file format used by `tck-simulate`. The list of initial states is output as an object with a single key `initial`. 
+
+```json
+{
+    "initial": [
+        {
+            "state": {
+                "intval": "id=0",
+                "labels": "",
+                "vloc": "<A,A,A,A>",
+                "zone": "(x1==0 && x2==0 && x3==0 && x4==0 && x1==x2 && x1==x3 && x1==x4 && x2==x3 && x2==x4 && x3==x4)"
+            },
+            "status": 1,
+            "transition": {
+                "guard": "",
+                "reset": "",
+                "src_invariant": "",
+                "tgt_invariant": "",
+                "vedge": "<>"
+            }
+        }
+    ]
+}
+```
+
+Each entry in the list of initial states consists of an object with three keys `state` (the initial state), `status` (the status of the initial state, which is always `1` in the simulator) and `transition` (the initial transition).
+
+The state is made of 4 values: 
+- `intval`, the value of bounded integer variables (if any). It consists of a comma-separated list of assignments like `id=0` is the example below. 
+- `labels`, the list of labels (as specified in the model) in the initial state. The initial state in the exampel below  has an empty list of labels `""`.
+- `vloc`, the vector of process locations. It consists of a comma-separated list of location names, one for each process, following the order of the processes in the model, in-between `<` and `>`. In the example below, the vector of locations is `"<A,A,A,A>"`
+- finally, `zone` specifies the initial zone, as `(x1==0 && x2==0 && x3==0 && x4==0 && x1==x2 && x1==x3 && x1==x4 && x2==x3 && x2==x4 && x3==x4)` in the example below.
+
+The transition is made of 5 values:
+- `guard`, the guard of the transition
+- `reset`, the list of clock resets on the transition
+- `src_invariant`, the invariant of the source state of the transition.
+- `tgt_invarant`, the invariant of the target state of the transition.
+- `vedge`, the vector of process edges that are triggered on the transition.
+
+In the case of initial transitions, `src_invariant` specifies the invariant on clocks in the initial states. All other components are empty.
+
+Next states and transitions are listed as an object with two keys: `current` which specifies the current state (with the same informations as above), and `next` which yields the list of next states and transitions. Each entry in the `next` list follows the same format as initial states (see above). The source state of each transition is the `current` state. The next state is specified by the `state` part. The transition is given by the `transition` part. As before, `status` is always 1.
+
+```json
+{
+    "current": {
+        "intval": "id=0",
+        "labels": "",
+        "vloc": "<A,A,A,A>",
+        "zone": "(x1==0 && x2==0 && x3==0 && x4==0 && x1==x2 && x1==x3 && x1==x4 && x2==x3 && x2==x4 && x3==x4)"
+    },
+    "next": [
+        {
+            "state": {
+                "intval": "id=0",
+                "labels": "",
+                "vloc": "<req,A,A,A>",
+                "zone": "(x1==0 && 0<=x2 && 0<=x3 && 0<=x4 && x1-x2<=0 && x1-x3<=0 && x1-x4<=0 && x2==x3 && x2==x4 && x3==x4)"
+            },
+            "status": 1,
+            "transition": {
+                "guard": "",
+                "reset": "x1=0",
+                "src_invariant": "",
+                "tgt_invariant": "x1<=10",
+                "vedge": "<P1@tau>"
+            }
+        },
+        {
+            "state": {
+                "intval": "id=0",
+                "labels": "",
+                "vloc": "<A,req,A,A>",
+                "zone": "(0<=x1 && x2==0 && 0<=x3 && 0<=x4 && 0<=x1-x2 && x1==x3 && x1==x4 && x2-x3<=0 && x2-x4<=0 && x3==x4)"
+            },
+            "status": 1,
+            "transition": {
+                "guard": "",
+                "reset": "x2=0",
+                "src_invariant": "",
+                "tgt_invariant": "x2<=10",
+                "vedge": "<P2@tau>"
+            }
+        }
+    ]
+}
+```
+
+The `state` part of initial states or next states can be passed to `tck-simulate` with option `-s`. For instance:
+
+```
+tck-simulate -1 --json -s "{\"intval\":\"id=0\",\"labels\":\"\",\"vloc\":\"<A,A,A,A>\",\"zone\":\"(x1==0 && x2==0 && x3==0 && x4==0 && x1==x2 && x1==x3 && x1==x4 && x2==x3 && x2==x4 && x3==x4)\"}" foo.tck
+```
+
+Will perform one-step simulation for the model in file `foo.tck`, from the initial state above. It will output the list of next states and transitions as above (although the list has been truncated for readability). We used the model produced by `exampels/fischer.sh 4` to produce the examples above.
 
 # The tool `tck-reach`
 
@@ -121,7 +231,7 @@ Usage: ./build/src/tck-reach [options] [file]
    -C type       type of certificate
           none       no certificate (default)
           graph      graph of explored state-space
-          symbolic   symbolic run to a state with searched labels (if any)
+          run        run to a state with searched labels (if any)
    -h            help
    -l l1,l2,...  comma-separated list of searched labels
    -o out_file   output file for certificate (default is standard output)
@@ -132,7 +242,7 @@ reads from standard input if file is not provided
 ```
 
 - `-a` selects the reachability algorithm. This option is mandatory.
-- `-C` selects the type of reachability certificate. Choosing `graph` outputs a graph representation of the part of the state-space that has been explored, whereas choosing `symbolic` will output a symbolic run to a state with searched labels. Observe that the certificate of unreachability is always output as a graph representation of the state-space. Choosing `symbolic` implies restricted covering in algorithms `concur19` and `covreach` which may lead to bigger unreachability certificates, hence memory usage.
+- `-C` selects the type of reachability certificate. Choosing `graph` outputs a graph representation of the part of the state-space that has been explored, whereas choosing `run` will output a run to a state with searched labels. Observe that the certificate of unreachability is always output as a graph representation of the state-space. Depending on the selected algorithm, runs may be only symbolic (i.e. path in the zone graph) or both symbolic and concrete (only for algorithms reach and covreach). CAUTION: choosing `run` implies restricted covering in algorithms `concur19` and `covreach` which may lead to bigger unreachability certificates, hence greater memory usage.
 - `-o file` outputs the certificate in `file`. By default, the certificate, if required, is written on the standard output.
 - `-l` specifies a list of labels. The reachability algorithms search for a state that has all the specified labels. If no label is specified, the algorithms compute the entire state-space of the timed automaton.
 - `-s` selects a search order for the algorithms which can be either
