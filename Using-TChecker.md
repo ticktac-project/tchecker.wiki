@@ -231,7 +231,8 @@ Usage: ./build/src/tck-reach [options] [file]
    -C type       type of certificate
           none       no certificate (default)
           graph      graph of explored state-space
-          run        run to a state with searched labels (if any)
+          symbolic   symbolic run to a state with searched labels if any
+          concrete   concrete run to a state with searched labels if any (only for reach and covreach)
    -h            help
    -l l1,l2,...  comma-separated list of searched labels
    -o out_file   output file for certificate (default is standard output)
@@ -242,7 +243,7 @@ reads from standard input if file is not provided
 ```
 
 - `-a` selects the reachability algorithm. This option is mandatory.
-- `-C` selects the type of reachability certificate. Choosing `graph` outputs a graph representation of the part of the state-space that has been explored, whereas choosing `run` will output a run to a state with searched labels. Observe that the certificate of unreachability is always output as a graph representation of the state-space. Depending on the selected algorithm, runs may be only symbolic (i.e. path in the zone graph) or both symbolic and concrete (only for algorithms reach and covreach). CAUTION: choosing `run` implies restricted covering in algorithms `concur19` and `covreach` which may lead to bigger unreachability certificates, hence greater memory usage.
+- `-C` selects the type of reachability certificate. `graph` outputs a graph representation of the part of the state-space that has been explored. The other two choices `symbolic` and `concrete` produce a symbolic/concrete run when the specified labels (see `-l`) are reachable. It will not produce any certificate if the labels are not reachable (select `graph` instead). Notice that `concrete` is not implemented yet for algorithm `concur19`. CAUTION: choosing `symbolic` or `concrete` implies restricted covering in algorithms `concur19` and `covreach` which may lead to bigger unreachability certificates, hence greater memory usage and running time.
 - `-o file` outputs the certificate in `file`. By default, the certificate, if required, is written on the standard output.
 - `-l` specifies a list of labels. The reachability algorithms search for a state that has all the specified labels. If no label is specified, the algorithms compute the entire state-space of the timed automaton.
 - `-s` selects a search order for the algorithms which can be either
@@ -273,7 +274,10 @@ Usage: ./build/src/tck-liveness [options] [file]
                      search an accepting cycle that visits all labels
           ndfs       nested depth-first search algorithm over the zone graph
                      search an accepting cycle with a state with all labels
-   -C            output a certificate (explored state-space) as a graph
+   -C type       type of certificate
+          none       no certificate (default)
+          graph      graph of explored state-space
+          symbolic   symbolic lasso run with loop on labels (not for couvscc with mulitple labels)
    -h            help
    -l l1,l2,...  comma-separated list of accepting labels
    -o out_file   output file for certificate (default is standard output)
@@ -283,9 +287,9 @@ reads from standard input if file is not provided
 ```
 
 - `-a` selects the livenes verification algorithm. This option is mandatory.
-- `-C` asks for a certificate to be output. The certificate is a graph representation of the explored path of the state-space.
+- `-C` asks for a certificate to be output. The certificate is a graph representation of the explored path of the state-space when `graph` is selected. Instead, `symbolic` outputs a lasso path that visits the specified labels (see `-l`) infinitely often. NB: `symbolic` is not implemented for algorithm `couvscc` with multiple labels, i.e. generalized Büchi conditions.
 - `-o file` outputs the certificate in `file` (if required).
-- `-l` specifies a list of labels. The `ndfs` algorithm searches for run with a state with all the labels in the list, that occurs infinitely often. The `couvscc` algorithm searches for an SCC that contains all the labels in the list (although they may appear on distinct states in the SCC). If no label is specified, the algorithms compute the entire state-space of the timed automaton.
+- `-l` specifies a list of labels. Notice, that labels are interpreted as a single Büchi condition for algorithm `ndfs` and as a generalized Büchi condition for algorithm `couvscc`. Hence, `ndfs` searches for a lasso run that visits a state with all labels infinitely often, whereas `couvscc` searches for a lasso path with all labels on the cycle (not necessarily on the same state). If no label is specified, the algorithms compute the entire state-space of the timed automaton.
 - `--block-size` specifies the size of allocation blocks. TChecker uses pool
   allocators and garbage collection. Increasing the size of allocation blocks
   results in allocating more objects (states, zones, etc) at a time. This may
